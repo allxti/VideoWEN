@@ -2,418 +2,1925 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>AI Reel Editor Mobile v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reel Motion Studio — Editor 9:16 Móvil</title>
 <style>
-  :root{--bg:#0b0b12;--panel:#14141f;--n1:#a855f7;--n2:#22d3ee;--n3:#4ade80}
-  *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-  body{background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;gap:12px}
-  h1{font-size:18px;background:linear-gradient(90deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
-  #stage{position:relative;width:min(340px,90vw);aspect-ratio:9/16;background:#000;border-radius:14px;overflow:hidden}
-  video,#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  #cv{pointer-events:none}
-  .panel{background:var(--panel);border:1px solid #26263a;border-radius:12px;padding:12px;width:min(560px,96vw);display:flex;flex-direction:column;gap:10px}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  button,label.file{cursor:pointer;border:none;border-radius:10px;padding:12px 14px;font-weight:700;font-size:14px;color:#fff;background:#22223a}
-  button:disabled{opacity:.4}
-  .primary{background:linear-gradient(90deg,var(--n1),#7c3aed)}
-  .green{background:linear-gradient(90deg,#16a34a,var(--n3));color:#04120a}
-  .cyan{background:linear-gradient(90deg,#0891b2,var(--n2));color:#031418}
-  select,input[type=number]{background:#22223a;color:#fff;border:1px solid #333;border-radius:8px;padding:10px;font-size:14px}
-  #status{font-size:12px;color:#9ca3af;min-height:16px}
-  #bar{height:6px;background:#22223a;border-radius:4px;overflow:hidden}
-  #barFill{height:100%;width:0%;background:linear-gradient(90deg,var(--n1),var(--n2))}
-  small{color:#6b7280;font-size:11px;line-height:1.5}
-  b.k{color:var(--n2)}
-  #resultBox{display:none;flex-direction:column;gap:8px;background:#0f0f1a;border:1px solid #2dd4bf44;border-radius:12px;padding:12px}
-  #resultVid{width:100%;max-height:300px;border-radius:10px;background:#000}
-  #saveBtn,#openBtn{text-decoration:none;text-align:center;padding:14px;border-radius:10px;font-weight:800;display:block}
+  :root {
+    --bg: #0b0b12;
+    --panel: #141422;
+    --panel-border: #25253d;
+    --text: #f2f4f8;
+    --muted: #8e92a8;
+    --violet: #8b5cf6;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --neon-green: #39ff14;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.4;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 12px 14px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 2px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .badge-status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #1e1e32;
+    border: 1px solid var(--panel-border);
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .badge-status.recording {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: var(--danger);
+    color: #fca5a5;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Visor 9:16 */
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 310px;
+    margin: 0 auto;
+    aspect-ratio: 9 / 16;
+    background: #050508;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .rec-banner {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(11, 11, 18, 0.92);
+    border: 1px solid var(--danger);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #fecaca;
+    text-align: center;
+    z-index: 10;
+  }
+  .rec-banner.active { display: block; }
+
+  /* Scrubbing bar */
+  .scrubber-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .progress-bar {
+    position: relative;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #232338;
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    border-radius: 999px;
+  }
+  .progress-thumb {
+    position: absolute;
+    left: 0%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--cyan);
+    transform: translateX(-50%);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  }
+
+  /* Controles táctiles */
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .row > * { flex: 1; }
+  button, .file-btn {
+    min-height: 46px;
+    border: none;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+    text-decoration: none;
+  }
+  button:active, .file-btn:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; pointer-events: none; }
+
+  .btn-primary { background: linear-gradient(135deg, var(--violet), #6d28d9); color: #fff; }
+  .btn-cyan { background: linear-gradient(135deg, var(--cyan), #0284c7); color: #04131c; }
+  .btn-green { background: linear-gradient(135deg, var(--neon-green), #16a34a); color: #041409; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: #1e1e30; color: var(--text); border: 1px solid var(--panel-border); }
+  .btn-sm { min-height: 44px; font-size: 13px; }
+
+  input[type="file"] { display: none; }
+
+  /* Selectores */
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #0d0d17;
+    padding: 4px;
+    border-radius: 11px;
+    border: 1px solid var(--panel-border);
+    gap: 4px;
+  }
+  .segmented.three { grid-template-columns: 1fr 1fr 1fr; }
+  .seg-btn {
+    min-height: 44px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .seg-btn.active {
+    background: #23233a;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  .range-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .field input {
+    width: 100%;
+    min-height: 44px;
+    background: #0d0d17;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alert-box {
+    display: none;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .alert-box.show { display: block; }
+  .alert-error { background: rgba(239,68,68,0.16); border: 1px solid var(--danger); color: #fecaca; }
+  .alert-warn { background: rgba(245,158,11,0.16); border: 1px solid var(--warn); color: #fde68a; }
+  .alert-ok { background: rgba(16,185,129,0.16); border: 1px solid var(--green); color: #a7f3d0; }
+
+  /* Panel Resultado */
+  #resultPanel { display: none; }
+  #resultPanel.show { display: flex; }
+  video#resultVideo {
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+    aspect-ratio: 9 / 16;
+    background: #000;
+    border-radius: 12px;
+    display: block;
+  }
+  .meta-pill {
+    font-size: 12px;
+    background: #0d0d17;
+    border: 1px solid var(--panel-border);
+    padding: 8px 10px;
+    border-radius: 9px;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 </style>
 </head>
 <body>
-<h1>⚡ AI REEL EDITOR v2</h1>
+<div class="app">
+  <header>
+    <h1>REEL MOTION 9:16</h1>
+    <span id="statusBadge" class="badge-status">LISTO (IDLE)</span>
+  </header>
 
-<div id="stage">
-  <video id="vid" playsinline webkit-playsinline preload="auto"></video>
-  <canvas id="cv"></canvas>
+  <div id="errorBox" class="alert-box alert-error"></div>
+
+  <!-- Carga de video -->
+  <div class="card">
+    <div class="row">
+      <label class="file-btn btn-primary" for="videoInput">
+        📁 Cargar 134395.mp4
+      </label>
+      <input type="file" id="videoInput" accept="video/*">
+      <button id="btnDemoMode" class="btn-ghost btn-sm" type="button">🎬 Modo Sin Video</button>
+    </div>
+    <div id="videoInfo" style="font-size:12px; color:var(--muted); text-align:center;">
+      Sin video cargado. Puedes probar las animaciones en "Modo Sin Video" o cargar tu MP4.
+    </div>
+  </div>
+
+  <!-- Stage 9:16 -->
+  <div class="stage-wrap">
+    <canvas id="stage" width="720" height="1280"></canvas>
+    <div id="recBanner" class="rec-banner">
+      🔴 <b>GRABANDO EXPORTACIÓN...</b><br>
+      No salgas de esta pestaña ni bloquees la pantalla.
+    </div>
+  </div>
+
+  <!-- Scrubber y Transporte -->
+  <div class="card">
+    <div class="scrubber-box">
+      <div class="time-row">
+        <span id="timeCurrent">00.00s</span>
+        <span id="timeScene" style="color:var(--cyan); font-weight:700;">Escena 1: Gancho</span>
+        <span id="timeTotal">27.18s</span>
+      </div>
+      <div class="progress-bar" id="scrubber">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-thumb" id="progressThumb"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btnPlay" class="btn-cyan" type="button">▶ Play</button>
+      <button id="btnRestart" class="btn-ghost" type="button">⏮ Reiniciar</button>
+    </div>
+  </div>
+
+  <!-- Configuración de Exportación -->
+  <div class="card">
+    <p class="card-title">1. Modo de Exportación</p>
+    <div class="segmented" id="modeSelector">
+      <button type="button" class="seg-btn active" data-mode="full">🎥 Completo (Video+Anim)</button>
+      <button type="button" class="seg-btn" data-mode="chroma">🟩 Chroma (#00FF00)</button>
+    </div>
+
+    <p class="card-title">2. Resolución de Render (30 FPS)</p>
+    <div class="segmented three" id="resSelector">
+      <button type="button" class="seg-btn" data-res="540">540p Rápido</button>
+      <button type="button" class="seg-btn active" data-res="720">720p Ideal</button>
+      <button type="button" class="seg-btn" data-res="1080">1080p FullHD</button>
+    </div>
+
+    <p class="card-title">3. Rango de Exportación (Segundos)</p>
+    <div class="range-inputs">
+      <div class="field">
+        <label for="inStart">Inicio (s)</label>
+        <input type="number" id="inStart" step="0.01" min="0" max="27.18" value="0.00">
+      </div>
+      <div class="field">
+        <label for="inEnd">Fin (s)</label>
+        <input type="number" id="inEnd" step="0.01" min="0.1" max="27.18" value="27.18">
+      </div>
+      <button type="button" id="btnOnly1020" class="btn-ghost btn-sm">Solo 10–20s</button>
+    </div>
+
+    <div class="row" style="margin-top:4px;">
+      <button id="btnExport" class="btn-green" type="button">⚡ Exportar Video</button>
+      <button id="btnStopExport" class="btn-danger" type="button" disabled>⏹ Detener</button>
+    </div>
+  </div>
+
+  <!-- Panel Resultado Verificado -->
+  <div class="card" id="resultPanel">
+    <p class="card-title">✅ Archivo Exportado y Verificado</p>
+    <div id="verifyAlert" class="alert-box alert-ok show"></div>
+    <div class="meta-pill">
+      <span id="metaDur">Duración: --</span>
+      <span id="metaSize">Tamaño: --</span>
+      <span id="metaMime">Formato: --</span>
+    </div>
+    <video id="resultVideo" controls playsinline webkit-playsinline></video>
+    <div class="row">
+      <button id="btnShare" class="btn-green" type="button">📤 Compartir / Guardar</button>
+      <a id="btnOpenTab" class="file-btn btn-cyan" target="_blank" rel="noopener">↗ Abrir Pestaña</a>
+    </div>
+    <a id="btnDownload" class="file-btn btn-ghost">⬇ Descargar Archivo (Fallback)</a>
+  </div>
 </div>
 
-<div class="panel">
-  <div class="row">
-    <label class="file primary">📁 Video<input type="file" id="file" accept="video/*" hidden></label>
-    <button id="play" disabled>▶ Play</button>
-    <button id="restart" disabled>⟲</button>
-  </div>
-  <div class="row">
-    <select id="mode" style="flex:1">
-      <option value="full">🎬 Todo junto (video + animaciones)</option>
-      <option value="chroma">🟩 Solo animaciones (verde → CapCut)</option>
-    </select>
-    <select id="res">
-      <option value="540">540p (rápido, recomendado)</option>
-      <option value="720" selected>720p</option>
-      <option value="1080">1080p (lento)</option>
-    </select>
-  </div>
-  <div class="row">
-    <span style="font-size:12px;color:#9ca3af">Rango seg:</span>
-    <input type="number" id="t0" value="0" min="0" step="0.1" style="width:70px">→
-    <input type="number" id="t1" value="27.18" min="0" step="0.1" style="width:70px">
-    <button id="btnFullRange" style="padding:10px;font-size:12px">Todo</button>
-    <button id="btnAnim" style="padding:10px;font-size:12px">Solo 10–20s</button>
-  </div>
-  <div class="row">
-    <button id="export" class="green" disabled style="flex:1">⬇ Exportar</button>
-    <button id="stopExport" class="cyan" disabled>■ Detener</button>
-  </div>
-  <div id="bar"><div id="barFill"></div></div>
-  <div id="status">Carga tu video para empezar.</div>
-
-  <div id="resultBox">
-    <span style="font-size:13px;font-weight:700;color:#2dd4bf">✅ Resultado (reprodúcelo para verificar):</span>
-    <video id="resultVid" controls playsinline></video>
-    <a id="saveBtn" class="green" style="color:#04120a">💾 Guardar / Compartir</a>
-    <a id="openBtn" class="cyan" style="color:#031418" target="_blank">↗ Abrir en pestaña nueva (guardar desde ahí)</a>
-  </div>
-
-  <small>
-    📱 Durante la exportación: pantalla encendida y NO salgas de esta pestaña.<br>
-    🟩 Modo verde: exporta solo el rango elegido (botón "Solo 10–20s"). En CapCut: superposición → Chroma Key → verde → intensidad ~80.<br>
-    💾 Si la descarga no arranca sola, usa los botones verdes del resultado.
-  </small>
-</div>
+<!-- Elemento video fuente oculto (NUNCA display:none estricto en iOS para no pausar decodificación) -->
+<video id="sourceVideo" playsinline webkit-playsinline preload="auto" crossorigin="anonymous"
+       style="position:fixed; width:1px; height:1px; opacity:0.001; pointer-events:none; left:-10px; top:-10px;"></video>
 
 <script>
-const DUR=27.18;
-let W=720,H=1280;
-const SCENES=[{start:0,end:10,face:true},{start:10,end:20,face:false},{start:20,end:DUR,face:true}];
-const SUBS=[
- {t:0,s:"Una prueba de cómo puedes"},{t:1.4,s:"hacer video con IA"},{t:2.6,s:"100% GRATIS"},
- {t:3.6,s:"utilizando solamente"},{t:4.6,s:"estas tres herramientas."},{t:6.2,s:"Es más, borra estas dos,"},
- {t:8,s:"solamente esta herramienta."},{t:10,s:"Además te voy a explicar"},{t:11.6,s:"cómo puedes empezar a"},
- {t:12.8,s:"GENERAR DINERO"},{t:14,s:"haciendo canales de IA"},{t:15.6,s:"que obviamente NO te desmoneticen"},
- {t:17.6,s:"y que sean de contenido"},{t:18.8,s:"de ALTO VALOR."},{t:19.8,s:"Okay, que no sean repetitivos,"},
- {t:21.6,s:"que aporten algo a la comunidad"},{t:23.6,s:"y todo esto."},{t:24.4,s:"Así que acompáñame"},
- {t:25.8,s:"a ver este video. 👇"}];
-const EV={cardsIn:3.6,cardsDelete:6.6,claudeSolo:7.6,scene2In:10,scene2Out:20,badges:21.4,cta:24.4};
-const TOOLS=[
- {name:"Claude",color:"#d97757",letter:"✳",x:.22,y:.30},
- {name:"ElevenLabs",color:"#e5e7eb",letter:"▮▮",x:.78,y:.38},
- {name:"Notion",color:"#ffffff",letter:"N",x:.30,y:.52}];
+(() => {
+  'use strict';
 
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const lerp=(a,b,t)=>a+(b-a)*t;
-const eOB=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
-const eO=t=>1-Math.pow(1-t,3),eI=t=>t*t*t;
-const P=(t,s,d)=>clamp((t-s)/d,0,1);
-const S=v=>v*(W/1080);
+  /* ============================================================================
+     1. ESTADO GLOBAL Y CONSTANTES DE DISEÑO BASE (1080 x 1920)
+     ============================================================================ */
+  const BASE_W = 1080;
+  const BASE_H = 1920;
+  const DEFAULT_DURATION = 27.18;
+  const TARGET_FPS = 30;
+  const FRAME_INTERVAL = 1000 / TARGET_FPS;
+  const MAX_PARTICLES = 60; // Límite estricto global para evitar congelamiento móvil
 
-const vid=document.getElementById('vid'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-cv.width=W;cv.height=H;
-let mode='full',exporting=false,recorder=null,chunks=[],particles=[];
-let audioCtx=null,mediaSrc=null,audioDest=null,wakeLock=null;
-const MAX_PARTICLES=60; // FIX: límite para que el móvil no se sature
+  const state = {
+    mode: 'full',           // 'full' | 'chroma'
+    resolution: 720,        // 540 | 720 | 1080
+    hasVideo: false,
+    demoPlaying: false,
+    demoTime: 0,
+    duration: DEFAULT_DURATION,
+    exportStatus: 'idle',   // 'idle' | 'seeking' | 'recording' | 'finalizing' | 'done'
+    lastRenderWall: 0,
+    lastRenderedT: -1,
+    wakeLock: null,
+    activeRecorder: null,
+    exportAbort: false,
+    lastBlob: null,
+    lastFileName: '',
+    lastUrl: null
+  };
 
-/* ===== FIX RENDIMIENTO: tarjetas con glow PRE-RENDERIZADO =====
-   El shadowBlur por frame congelaba el móvil. Ahora se dibuja UNA vez
-   en un canvas oculto y se reutiliza como imagen. */
-let cardSprites={};
-function buildSprites(){
-  cardSprites={};
-  const defs=[...TOOLS.map(t=>({key:t.name,color:t.color,w:300,h:150})),
-              {key:'badgeG',color:'#4ade80',w:340,h:110},
-              {key:'badgeC',color:'#22d3ee',w:340,h:110}];
-  for(const d of defs){
-    const pad=S(60),w=S(d.w)+pad*2,h=S(d.h)+pad*2;
-    const c=document.createElement('canvas');c.width=w;c.height=h;
-    const g=c.getContext('2d');
-    g.shadowColor=d.color;g.shadowBlur=S(35);
-    g.fillStyle='rgba(15,15,25,.94)';
-    g.beginPath();
-    const r=S(28),x=pad,y=pad,iw=S(d.w),ih=S(d.h);
-    g.moveTo(x+r,y);g.arcTo(x+iw,y,x+iw,y+ih,r);g.arcTo(x+iw,y+ih,x,y+ih,r);
-    g.arcTo(x,y+ih,x,y,r);g.arcTo(x,y,x+iw,y,r);g.closePath();g.fill();
-    g.shadowBlur=0;g.strokeStyle=d.color;g.lineWidth=S(4);g.stroke();
-    cardSprites[d.key]={cv:c,pad};
-  }
-}
-buildSprites();
-function drawSprite(key,x,y){
-  const s=cardSprites[key];if(!s)return;
-  ctx.drawImage(s.cv,x-s.cv.width/2,y-s.cv.height/2);
-}
+  /* ============================================================================
+     2. REFERENCIAS DOM
+     ============================================================================ */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+  const video = document.getElementById('sourceVideo');
+  const statusBadge = document.getElementById('statusBadge');
+  const errorBox = document.getElementById('errorBox');
+  const recBanner = document.getElementById('recBanner');
+  const videoInfo = document.getElementById('videoInfo');
 
-function spawn(x,y,color,n=10){
-  if(particles.length>=MAX_PARTICLES)return; // FIX clave del congelamiento
-  for(let i=0;i<n&&particles.length<MAX_PARTICLES;i++){
-    const a=Math.random()*6.28,sp=S(2+Math.random()*6);
-    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,color,r:S(3+Math.random()*5)});
-  }
-}
-function drawParticles(){
-  particles=particles.filter(p=>p.life>0);
-  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=S(.15);p.life-=.03;
-    ctx.globalAlpha=p.life;ctx.fillStyle=p.color;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,7);ctx.fill()}
-  ctx.globalAlpha=1;
-}
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-// FIX: neon sin shadowBlur por frame (doble texto = efecto glow barato)
-function neon(txt,x,y,size,color){
-  ctx.save();ctx.font=`900 ${size}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.globalAlpha*=.45;ctx.fillStyle=color;
-  ctx.fillText(txt,x+S(3),y+S(3));ctx.fillText(txt,x-S(3),y-S(3));
-  ctx.globalAlpha/= .45;ctx.fillStyle='#fff';ctx.fillText(txt,x,y);
-  ctx.restore();
-}
+  const timeCurrentEl = document.getElementById('timeCurrent');
+  const timeSceneEl = document.getElementById('timeScene');
+  const timeTotalEl = document.getElementById('timeTotal');
+  const scrubber = document.getElementById('scrubber');
+  const progressFill = document.getElementById('progressFill');
+  const progressThumb = document.getElementById('progressThumb');
 
-function drawToolCards(t){
-  if(t<EV.cardsIn||t>=EV.scene2In)return;
-  TOOLS.forEach((tool,i)=>{
-    const inP=eOB(P(t,EV.cardsIn+i*.35,.6));if(inP<=0)return;
-    let x=tool.x*W,y=tool.y*H+Math.sin(t*2+i*2)*S(12),scale=inP,alpha=1,rot=Math.sin(t*1.5+i)*.04;
-    const isC=i===0;
-    if(!isC&&t>=EV.cardsDelete){
-      const d=P(t,EV.cardsDelete+i*.2,.9);
-      y+=eI(d)*H*.6;rot+=d*1.5*(i===1?1:-1);alpha=1-d;
-      if(alpha<=0)return;
-      if(d<.08)spawn(x,y,'#ef4444',4); // FIX: solo un burst corto, no cada frame
+  const btnPlay = document.getElementById('btnPlay');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnExport = document.getElementById('btnExport');
+  const btnStopExport = document.getElementById('btnStopExport');
+  const inStart = document.getElementById('inStart');
+  const inEnd = document.getElementById('inEnd');
+
+  const resultPanel = document.getElementById('resultPanel');
+  const verifyAlert = document.getElementById('verifyAlert');
+  const resultVideo = document.getElementById('resultVideo');
+  const metaDur = document.getElementById('metaDur');
+  const metaSize = document.getElementById('metaSize');
+  const metaMime = document.getElementById('metaMime');
+  const btnShare = document.getElementById('btnShare');
+  const btnOpenTab = document.getElementById('btnOpenTab');
+  const btnDownload = document.getElementById('btnDownload');
+
+  function showError(msg) {
+    if (!msg) {
+      errorBox.classList.remove('show');
+      errorBox.textContent = '';
+      return;
     }
-    if(isC&&t>=EV.claudeSolo){
-      const z=eO(P(t,EV.claudeSolo,.8));
-      x=lerp(x,W/2,z);y=lerp(y,H*.40,z);scale*=lerp(1,1.6,z);
-      // FIX: partículas solo durante la transición (0.8s), nunca después
-      if(z>.1&&z<.9)spawn(x+(Math.random()-.5)*S(280),y+(Math.random()-.5)*S(140),'#d97757',2);
-    }
-    ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(scale,scale);
-    ctx.globalAlpha=alpha;
-    drawSprite(tool.name,0,0);
-    ctx.font=`900 ${S(52)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=tool.color;ctx.fillText(tool.letter,0,-S(22));
-    ctx.font=`800 ${S(34)}px Arial`;ctx.fillStyle='#fff';ctx.fillText(tool.name,0,S(38));
-    if(!isC&&t>=EV.cardsDelete){
-      const d=P(t,EV.cardsDelete+i*.2,.4);
-      ctx.strokeStyle='#ef4444';ctx.lineWidth=S(10);ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(-S(140),-S(60));ctx.lineTo(lerp(-S(140),S(140),d),lerp(-S(60),S(60),d));ctx.stroke();
-    }
-    ctx.restore();
-  });
-  const g=P(t,2.6,.4)*(1-P(t,3.5,.3));
-  if(g>0){ctx.save();ctx.globalAlpha=g;neon('100% GRATIS',W/2,H*.16,S(86),'#4ade80');ctx.restore()}
-}
-
-function drawScene2(t){
-  if(t<EV.scene2In||t>=EV.scene2Out)return;
-  const master=eO(P(t,EV.scene2In,.5))*(1-P(t,EV.scene2Out-.4,.4));
-  if(mode==='full'){
-    ctx.save();ctx.globalAlpha=master;
-    const g=ctx.createLinearGradient(0,0,W,H),hue=(t*30)%360;
-    g.addColorStop(0,`hsl(${hue},60%,8%)`);g.addColorStop(1,`hsl(${(hue+80)%360},60%,14%)`);
-    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-    for(let i=0;i<12;i++){ // menos partículas de fondo
-      const px=(i*137+t*40*(i%3+1))%W,py=H-((i*211+t*60*(i%4+1))%H);
-      ctx.globalAlpha=master*.3;ctx.fillStyle=i%2?'#a855f7':'#22d3ee';
-      ctx.beginPath();ctx.arc(px,py,S(4+(i%5)),0,7);ctx.fill();
-    }
-    ctx.restore();
+    errorBox.textContent = '⚠️ ' + msg;
+    errorBox.classList.add('show');
   }
-  ctx.save();ctx.globalAlpha=master;
-  const ph=[{a:10.4,b:12.6,txt:'💸 GENERAR DINERO',c:'#4ade80'},
-    {a:12.8,b:15.2,txt:'🤖 CANALES DE IA',c:'#22d3ee'},
-    {a:15.4,b:17.4,txt:'🛡 NO DESMONETIZACIÓN',c:'#a855f7'},
-    {a:17.6,b:19.8,txt:'💎 ALTO VALOR',c:'#facc15'}];
-  for(const p of ph){
-    if(t<p.a||t>p.b)continue;
-    const s=eOB(P(t,p.a,.45)),f=1-P(t,p.b-.25,.25);
-    ctx.save();ctx.globalAlpha=master*f;ctx.translate(W/2,H*.30);ctx.scale(s,s);
-    neon(p.txt,0,0,S(p.txt.length>18?62:78),p.c);ctx.restore();
-  }
-  const money=Math.floor(eO(P(t,10.5,9))*4999);
-  neon('$'+money.toLocaleString(),W/2,H*.46,S(120),'#4ade80');
-  ctx.font=`700 ${S(40)}px Arial`;ctx.textAlign='center';ctx.fillStyle='#9ca3af';
-  ctx.fillText('potencial mensual',W/2,H*.52);
-  const bars=7,bw=S(90),gap=S(28),bx=W/2-(bars*(bw+gap))/2;
-  for(let i=0;i<bars;i++){
-    const bp=eOB(P(t,11+i*.5,.6)),bh=S(120+i*90)*bp;
-    const x=bx+i*(bw+gap),y=H*.78-bh,g=ctx.createLinearGradient(0,y,0,H*.78);
-    g.addColorStop(0,'#22d3ee');g.addColorStop(1,'#a855f7');ctx.fillStyle=g;
-    rr(x,y,bw,bh,S(12));ctx.fill(); // FIX: sin shadowBlur
-  }
-  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=S(4);
-  ctx.beginPath();ctx.moveTo(bx-S(20),H*.78);ctx.lineTo(bx+bars*(bw+gap),H*.78);ctx.stroke();
-  [{e:'🛡',t:15.4},{e:'💎',t:17.6},{e:'✓',t:18.6}].forEach((ic,i)=>{
-    const p=eOB(P(t,ic.t,.5));if(p<=0)return;
-    ctx.save();ctx.translate(W/2+(i-1)*S(220),H*.88);ctx.scale(p,p);
-    ctx.font=`${S(110)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(ic.e,0,0);ctx.restore();
-  });
-  ctx.restore();
-}
 
-function drawScene3(t){
-  if(t<EV.scene2Out)return;
-  const inP=eO(P(t,EV.scene2Out,.4));
-  ctx.save();ctx.globalAlpha=inP;
-  [{txt:'Comunidad ✓',k:'badgeG',x:.28,y:.24,d:0},
-   {txt:'Valor real ✓',k:'badgeC',x:.72,y:.32,d:.5}].forEach(b=>{
-    const p=eOB(P(t,EV.badges+b.d,.5));if(p<=0)return;
-    ctx.save();ctx.translate(b.x*W,b.y*H+Math.sin(t*2)*S(10));ctx.scale(p,p);
-    drawSprite(b.k,0,0);
-    ctx.font=`800 ${S(42)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#fff';ctx.fillText(b.txt,0,0);ctx.restore();
-  });
-  if(t>=EV.cta){
-    const p=eOB(P(t,EV.cta,.5)),pulse=1+Math.sin(t*8)*.08;
-    ctx.save();ctx.translate(W/2,H*.72);ctx.scale(p*pulse,p*pulse);
-    neon('ACOMPÁÑAME 👇',0,0,S(80),'#a855f7');ctx.restore();
-    const ay=H*.80+Math.abs(Math.sin(t*5))*S(40);
-    ctx.save();ctx.globalAlpha=inP*p;ctx.fillStyle='#22d3ee';
-    ctx.beginPath();ctx.moveTo(W/2-S(50),ay);ctx.lineTo(W/2+S(50),ay);ctx.lineTo(W/2,ay+S(70));
-    ctx.closePath();ctx.fill();ctx.restore();
+  function setExportStatus(st) {
+    state.exportStatus = st;
+    const labels = {
+      idle: 'LISTO (IDLE)',
+      seeking: 'POSICIONANDO...',
+      recording: 'GRABANDO REC',
+      finalizing: 'FINALIZANDO...',
+      done: 'EXPORTADO OK'
+    };
+    statusBadge.textContent = labels[st] || st;
+    statusBadge.className = 'badge-status' + (st === 'recording' ? ' recording' : '');
+    recBanner.classList.toggle('active', st === 'recording' || st === 'seeking' || st === 'finalizing');
+
+    const busy = (st === 'seeking' || st === 'recording' || st === 'finalizing');
+    btnExport.disabled = busy;
+    btnStopExport.disabled = !busy;
+    btnPlay.disabled = busy;
+    btnRestart.disabled = busy;
   }
-  ctx.restore();
-}
 
-function drawSubs(t){
-  let cur=null;for(const s of SUBS)if(t>=s.t)cur=s;if(!cur)return;
-  ctx.save();ctx.globalAlpha=eO(P(t,cur.t,.2));
-  ctx.font=`900 ${S(54)}px Arial`;ctx.textBaseline='middle';
-  const words=cur.s.split(' '),ws=words.map(w=>ctx.measureText(w+' ').width);
-  const total=ws.reduce((a,b)=>a+b,0);let x=W/2-total/2;const y=H*.935;
-  // FIX chroma: fondo SÓLIDO (el semitransparente se mezclaba con el verde)
-  ctx.fillStyle='#111118';rr(W/2-total/2-S(30),y-S(48),total+S(60),S(96),S(20));ctx.fill();
-  words.forEach((w,i)=>{
-    const key=/GRATIS|DINERO|ALTO|NO|IA|acompáñame/i.test(w);
-    ctx.fillStyle=key?'#4ade80':'#fff';ctx.textAlign='left';
-    ctx.fillText(w,x,y);x+=ws[i];
-  });
-  ctx.restore();
-}
+  /* ============================================================================
+     3. PRE-RENDERIZADO DE SPRITES CON GLOW (CERO shadowBlur EN TIEMPO REAL)
+     ============================================================================ */
+  const sprites = {};
 
-function faceVisible(t){return SCENES.some(s=>t>=s.start&&t<s.end&&s.face)}
-let lastFrame=0;
-function render(now){
-  requestAnimationFrame(render);
-  // limitar a ~30fps en móvil para dar aire al decodificador de video
-  if(now-lastFrame<30)return;
-  lastFrame=now;
-  const t=vid.currentTime||0;
-  ctx.clearRect(0,0,W,H);
-  if(mode==='chroma'){
-    ctx.fillStyle='#00FF00';ctx.fillRect(0,0,W,H);
-  }else{
-    if(faceVisible(t)){
-      // FIX: solo dibujar si hay frame disponible; si no, mantener el último
-      if(vid.readyState>=2){
-        const vw=vid.videoWidth||W,vh=vid.videoHeight||H;
-        const sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
-        try{ctx.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh)}catch(e){}
+  function buildGlowTextSprite(key, text, fontSize, color, glowColor, bgFill = null, strokeColor = null) {
+    const pad = Math.round(fontSize * 0.85);
+    const off = document.createElement('canvas');
+    const octx = off.getContext('2d');
+    const fontStr = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    octx.font = fontStr;
+    const metrics = octx.measureText(text);
+    const w = Math.ceil(metrics.width + pad * 2);
+    const h = Math.ceil(fontSize * 1.45 + pad * 2);
+    off.width = w;
+    off.height = h;
+
+    octx.font = fontStr;
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+
+    if (bgFill) {
+      const bx = pad * 0.45;
+      const by = pad * 0.55;
+      const bw = w - pad * 0.9;
+      const bh = h - pad * 1.1;
+      octx.fillStyle = bgFill;
+      roundRectPath(octx, bx, by, bw, bh, 24);
+      octx.fill();
+      if (strokeColor) {
+        octx.lineWidth = 4;
+        octx.strokeStyle = strokeColor;
+        octx.stroke();
       }
-    }else{
-      ctx.fillStyle='#0b0b12';ctx.fillRect(0,0,W,H);
     }
-    [[EV.scene2In,'#a855f7'],[EV.scene2Out,'#22d3ee']].forEach(([tt,col])=>{
-      const d=Math.abs(t-tt);
-      if(d<.35){ctx.save();ctx.globalAlpha=(1-d/.35)*.8;ctx.fillStyle=col;ctx.fillRect(0,0,W,H);ctx.restore()}
+
+    // Resplandor horneado una única vez al iniciar
+    octx.shadowColor = glowColor;
+    octx.shadowBlur = Math.round(fontSize * 0.45);
+    octx.fillStyle = color;
+    octx.fillText(text, w / 2, h / 2);
+
+    // Segunda pasada nítida sin blur
+    octx.shadowBlur = 0;
+    octx.fillStyle = color;
+    octx.fillText(text, w / 2, h / 2);
+
+    sprites[key] = off;
+    return off;
+  }
+
+  function buildGlowCircleSprite(key, radius, fillColor, glowColor) {
+    const pad = Math.round(radius * 1.4);
+    const size = (radius + pad) * 2;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    octx.shadowColor = glowColor;
+    octx.shadowBlur = pad * 0.85;
+    octx.fillStyle = fillColor;
+    octx.beginPath();
+    octx.arc(size / 2, size / 2, radius, 0, Math.PI * 2);
+    octx.fill();
+    sprites[key] = off;
+    return off;
+  }
+
+  function initSprites() {
+    buildGlowTextSprite('gratis', '100% GRATIS', 82, '#39ff14', '#39ff14', '#0b0b14', '#39ff14');
+    buildGlowTextSprite('cta', 'ACOMPÁÑAME 👇', 68, '#ffffff', '#06b6d4', '#0b0b14', '#06b6d4');
+    buildGlowTextSprite('arrow', '⬇', 84, '#06b6d4', '#06b6d4');
+    buildGlowCircleSprite('claudeGlow', 150, 'rgba(217, 119, 87, 0.35)', '#d97757');
+    buildGlowCircleSprite('partOrange', 10, '#ff9e6d', '#d97757');
+    buildGlowCircleSprite('partRed', 10, '#ff4d4d', '#ef4444');
+    buildGlowCircleSprite('partCyan', 8, '#38bdf8', '#06b6d4');
+  }
+
+  /* ============================================================================
+     4. UTILIDADES MATEMÁTICAS, EASING Y DIBUJO
+     ============================================================================ */
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function easeOutBack(t) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function easeInOutQuad(t) {
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  // Generador pseudoaleatorio determinista para partículas (permite scrubbing exacto sin arrays infinitos)
+  function hash01(seed) {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  // Dibuja un burst determinista de N partículas (máx MAX_PARTICLES) entre tStart y tStart + life
+  function drawDeterministicBurst(c, t, tStart, life, originX, originY, count, sprite, maxRadius) {
+    if (t < tStart || t > tStart + life) return;
+    const p = (t - tStart) / life;
+    const safeCount = Math.min(count, MAX_PARTICLES);
+    const alpha = 1 - easeOutCubic(p);
+    c.save();
+    c.globalAlpha = alpha;
+    for (let i = 0; i < safeCount; i++) {
+      const angle = hash01(i * 3.1 + tStart) * Math.PI * 2;
+      const speed = (0.35 + 0.65 * hash01(i * 7.7 + tStart)) * maxRadius;
+      const dist = speed * easeOutCubic(p);
+      const grav = 140 * p * p;
+      const px = originX + Math.cos(angle) * dist;
+      const py = originY + Math.sin(angle) * dist + grav;
+      const sc = (0.45 + 0.65 * hash01(i * 11.3)) * (1 - p * 0.5);
+      const sw = sprite.width * sc;
+      const sh = sprite.height * sc;
+      c.drawImage(sprite, px - sw / 2, py - sh / 2, sw, sh);
+    }
+    c.restore();
+  }
+
+  /* ============================================================================
+     5. SUBTÍTULOS KARAOKE CON FONDO SÓLIDO OSCURO (ANTI-CHROMA LEAK)
+     ============================================================================ */
+  const SUBTITLES = [
+    { start: 0.0,  end: 2.3,  words: ['Una', 'prueba', 'de', 'cómo', 'puedes'] },
+    { start: 2.3,  end: 4.8,  words: ['hacer', 'video', 'con', 'IA', '100%', 'GRATIS'], highlights: ['IA', '100%', 'GRATIS'] },
+    { start: 4.8,  end: 6.5,  words: ['utilizando', 'solamente', 'estas', 'tres', 'herramientas.'] },
+    { start: 6.5,  end: 7.7,  words: ['Es', 'más,', 'borra', 'estas', 'dos,'] },
+    { start: 7.7,  end: 10.0, words: ['solamente', 'esta', 'herramienta.'], highlights: ['esta', 'herramienta.'] },
+    { start: 10.0, end: 12.6, words: ['Además', 'te', 'voy', 'a', 'explicar', 'cómo', 'GENERAR', 'DINERO'], highlights: ['GENERAR', 'DINERO'] },
+    { start: 12.6, end: 15.0, words: ['haciendo', 'canales', 'de', 'IA'], highlights: ['IA'] },
+    { start: 15.0, end: 17.3, words: ['que', 'obviamente', 'NO', 'te', 'desmoneticen'], highlights: ['NO'] },
+    { start: 17.3, end: 18.8, words: ['y', 'que', 'sean', 'de', 'contenido', 'de', 'ALTO', 'VALOR.'], highlights: ['ALTO', 'VALOR.'] },
+    { start: 18.8, end: 20.2, words: ['Okay,', 'que', 'NO', 'sean', 'repetitivos,'], highlights: ['NO'] },
+    { start: 20.2, end: 23.8, words: ['que', 'aporten', 'algo', 'a', 'la', 'comunidad', 'y', 'todo', 'esto.'] },
+    { start: 23.8, end: 27.18, words: ['Así', 'que', 'acompáñame', 'a', 'ver', 'este', 'video.'] }
+  ];
+
+  function drawSubtitles(c, t) {
+    const cue = SUBTITLES.find(s => t >= s.start && t < s.end);
+    if (!cue) return;
+
+    const localP = invLerp(cue.start, cue.end, t);
+    const activeIdx = Math.min(cue.words.length - 1, Math.floor(localP * cue.words.length));
+    const highlights = cue.highlights || [];
+
+    c.save();
+    const fontSize = 48;
+    c.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    c.textBaseline = 'middle';
+
+    // Dividir en máximo 2 líneas si es largo
+    const lines = [];
+    let currentLine = [];
+    let currentW = 0;
+    const maxLineW = 860;
+    const spaceW = 16;
+
+    for (let i = 0; i < cue.words.length; i++) {
+      const w = cue.words[i];
+      const ww = c.measureText(w).width;
+      if (currentLine.length > 0 && currentW + spaceW + ww > maxLineW) {
+        lines.push(currentLine);
+        currentLine = [{ text: w, idx: i, width: ww }];
+        currentW = ww;
+      } else {
+        currentLine.push({ text: w, idx: i, width: ww });
+        currentW += (currentLine.length > 1 ? spaceW : 0) + ww;
+      }
+    }
+    if (currentLine.length) lines.push(currentLine);
+
+    const lineHeight = 64;
+    const boxPadX = 36;
+    const boxPadY = 24;
+    let widest = 0;
+    lines.forEach(ln => {
+      const lw = ln.reduce((acc, item) => acc + item.width, 0) + (ln.length - 1) * spaceW;
+      if (lw > widest) widest = lw;
+    });
+
+    const boxW = widest + boxPadX * 2;
+    const boxH = lines.length * lineHeight + boxPadY * 2;
+    const boxX = (BASE_W - boxW) / 2;
+    const boxY = 1560 - boxH / 2;
+
+    // FONDO SÓLIDO OPACO OBLIGATORIO (nunca rgba con alpha < 1)
+    c.fillStyle = '#0d0e18';
+    roundRectPath(c, boxX, boxY, boxW, boxH, 24);
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = '#2b2d47';
+    c.stroke();
+
+    // Render palabra por palabra estilo karaoke
+    lines.forEach((ln, lIdx) => {
+      const lw = ln.reduce((acc, item) => acc + item.width, 0) + (ln.length - 1) * spaceW;
+      let cursorX = (BASE_W - lw) / 2;
+      const lineY = boxY + boxPadY + lineHeight * (lIdx + 0.5);
+
+      ln.forEach(item => {
+        const isKey = highlights.includes(item.text);
+        const isCurrent = item.idx === activeIdx;
+        const isSpoken = item.idx <= activeIdx;
+
+        c.save();
+        if (isCurrent) {
+          c.translate(cursorX + item.width / 2, lineY);
+          c.scale(1.08, 1.08);
+          c.translate(-(cursorX + item.width / 2), -lineY);
+        }
+
+        if (isKey) {
+          c.fillStyle = '#39ff14'; // Verde neón para palabras clave
+        } else if (isSpoken) {
+          c.fillStyle = '#ffffff';
+        } else {
+          c.fillStyle = '#9ca3af';
+        }
+
+        c.fillText(item.text, cursorX, lineY);
+        c.restore();
+        cursorX += item.width + spaceW;
+      });
+    });
+
+    c.restore();
+  }
+
+  /* ============================================================================
+     6. TIMELINE DECLARATIVO (ESCALADO SOBRE BASE 1080 x 1920)
+     ============================================================================ */
+  function drawToolCard(c, opts) {
+    const { x, y, scale, alpha, rotation, bg, border, title, sub, iconText, badgeColor, strikeProgress } = opts;
+    if (alpha <= 0.01 || scale <= 0.01) return;
+
+    const w = 270;
+    const h = 154;
+
+    c.save();
+    c.globalAlpha = clamp(alpha, 0, 1);
+    c.translate(x, y);
+    c.rotate(rotation || 0);
+    c.scale(scale, scale);
+
+    // Sombra sólida desplazada (sin shadowBlur costoso)
+    c.fillStyle = '#06060c';
+    roundRectPath(c, -w / 2 + 8, -h / 2 + 12, w, h, 26);
+    c.fill();
+
+    // Cuerpo tarjeta
+    c.fillStyle = bg;
+    roundRectPath(c, -w / 2, -h / 2, w, h, 26);
+    c.fill();
+
+    c.lineWidth = 5;
+    c.strokeStyle = border;
+    c.stroke();
+
+    // Ícono circular lateral
+    c.fillStyle = badgeColor;
+    c.beginPath();
+    c.arc(-w / 2 + 52, 0, 32, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = '#ffffff';
+    c.font = '900 28px -apple-system, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(iconText, -w / 2 + 52, 2);
+
+    // Textos
+    c.textAlign = 'left';
+    c.fillStyle = (bg === '#ffffff' || bg === '#f3f4f6') ? '#111827' : '#ffffff';
+    c.font = '900 32px -apple-system, sans-serif';
+    c.fillText(title, -w / 2 + 98, -14);
+
+    c.fillStyle = (bg === '#ffffff' || bg === '#f3f4f6') ? '#4b5563' : '#fde68a';
+    c.font = '700 21px -apple-system, sans-serif';
+    c.fillText(sub, -w / 2 + 98, 22);
+
+    // Tachado rojo animado ("borra estas dos")
+    if (strikeProgress > 0) {
+      const p = clamp(strikeProgress, 0, 1);
+      c.strokeStyle = '#ef4444';
+      c.lineWidth = 12;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-w / 2 + 16, -h / 2 + 22);
+      c.lineTo(lerp(-w / 2 + 16, w / 2 - 16, p), lerp(-h / 2 + 22, h / 2 - 22, p));
+      c.stroke();
+
+      if (p > 0.45) {
+        const p2 = invLerp(0.45, 1, p);
+        c.beginPath();
+        c.moveTo(w / 2 - 16, -h / 2 + 22);
+        c.lineTo(lerp(w / 2 - 16, -w / 2 + 16, p2), lerp(-h / 2 + 22, h / 2 - 22, p2));
+        c.stroke();
+      }
+    }
+
+    c.restore();
+  }
+
+  const TIMELINE = [
+    /* --------------------------------------------------------------------------
+       ESCENA 1 (0.0s – 10.0s): CARA VISIBLE + ELEMENTOS SIN TAPAR ROSTRO
+       -------------------------------------------------------------------------- */
+    {
+      name: '100% GRATIS Pop',
+      start: 2.55,
+      end: 6.6,
+      draw(c, progress, t) {
+        const enter = easeOutBack(invLerp(2.55, 2.95, t));
+        const exit = 1 - invLerp(6.2, 6.6, t);
+        const sc = enter * exit;
+        if (sc <= 0.01) return;
+        const sp = sprites.gratis;
+        const bob = Math.sin(t * 5) * 6;
+        c.save();
+        c.translate(BASE_W / 2, 230 + bob);
+        c.scale(sc, sc);
+        c.drawImage(sp, -sp.width / 2, -sp.height / 2);
+        c.restore();
+      }
+    },
+    {
+      name: 'Tres Herramientas + Borrado + Zoom Claude',
+      start: 3.55,
+      end: 10.0,
+      draw(c, progress, t) {
+        // Posiciones seguras en esquinas laterales (no tapan el centro donde va la cara)
+        // 1. Claude (arriba izquierda -> zoom centro en 7.6s)
+        const cEnter = easeOutBack(invLerp(3.55, 4.05, t));
+        const cIdleY = Math.sin(t * 3.4) * 10;
+        const cZoom = easeInOutQuad(invLerp(7.55, 8.15, t));
+        const cOut = 1 - invLerp(9.65, 10.0, t);
+
+        const claudeX = lerp(200, BASE_W / 2, cZoom);
+        const claudeY = lerp(470 + cIdleY, 440, cZoom);
+        const claudeScale = cEnter * lerp(1.0, 1.52, cZoom) * cOut;
+
+        // Glow detrás de Claude al hacer zoom
+        if (cZoom > 0.05) {
+          const g = sprites.claudeGlow;
+          const gs = (1.6 + Math.sin(t * 8) * 0.1) * cZoom * cOut;
+          c.save();
+          c.globalAlpha = 0.85 * cZoom * cOut;
+          c.drawImage(g, claudeX - (g.width * gs) / 2, claudeY - (g.height * gs) / 2, g.width * gs, g.height * gs);
+          c.restore();
+        }
+
+        drawToolCard(c, {
+          x: claudeX,
+          y: claudeY,
+          scale: claudeScale,
+          alpha: cOut,
+          rotation: lerp(-0.04, 0, cZoom),
+          bg: '#d97757',
+          border: '#ffd7c4',
+          badgeColor: '#1f1613',
+          iconText: '✦',
+          title: 'Claude',
+          sub: 'Guion & Cerebro IA',
+          strikeProgress: 0
+        });
+
+        // Partículas moderadas SOLO durante la transición de zoom de Claude (7.6s – 8.6s)
+        drawDeterministicBurst(c, t, 7.6, 0.95, BASE_W / 2, 440, 26, sprites.partOrange, 340);
+
+        // 2. ElevenLabs (arriba derecha -> tachado + glitch + caída en 6.6s)
+        if (t >= 3.72 && t <= 7.55) {
+          const eEnter = easeOutBack(invLerp(3.72, 4.22, t));
+          const eIdleY = Math.cos(t * 3.1) * 10;
+          const strike = invLerp(6.55, 6.85, t);
+          const fall = invLerp(6.8, 7.5, t);
+          const shake = (t >= 6.55 && t <= 7.1) ? Math.sin(t * 95) * 16 : 0;
+
+          drawToolCard(c, {
+            x: 880 + shake,
+            y: 470 + eIdleY + fall * fall * 420,
+            scale: eEnter * (1 - fall * 0.25),
+            alpha: 1 - fall,
+            rotation: 0.04 + fall * 0.35,
+            bg: '#f3f4f6',
+            border: '#9ca3af',
+            badgeColor: '#111827',
+            iconText: 'II',
+            title: 'ElevenLabs',
+            sub: 'Voz Sintética',
+            strikeProgress: strike
+          });
+          drawDeterministicBurst(c, t, 6.65, 0.75, 880, 470, 18, sprites.partRed, 240);
+        }
+
+        // 3. Notion (media izquierda baja -> tachado + glitch + caída en 6.65s)
+        if (t >= 3.88 && t <= 7.6) {
+          const nEnter = easeOutBack(invLerp(3.88, 4.38, t));
+          const nIdleY = Math.sin(t * 2.9 + 1.2) * 10;
+          const strike = invLerp(6.6, 6.9, t);
+          const fall = invLerp(6.85, 7.55, t);
+          const shake = (t >= 6.6 && t <= 7.15) ? Math.cos(t * 92) * 16 : 0;
+
+          drawToolCard(c, {
+            x: 205 + shake,
+            y: 1120 + nIdleY + fall * fall * 420,
+            scale: nEnter * (1 - fall * 0.25),
+            alpha: 1 - fall,
+            rotation: -0.03 - fall * 0.35,
+            bg: '#ffffff',
+            border: '#d1d5db',
+            badgeColor: '#000000',
+            iconText: 'N',
+            title: 'Notion',
+            sub: 'Notas & Docs',
+            strikeProgress: strike
+          });
+          drawDeterministicBurst(c, t, 6.7, 0.75, 205, 1120, 18, sprites.partRed, 240);
+        }
+      }
+    },
+
+    /* --------------------------------------------------------------------------
+       ESCENA 2 (10.0s – 20.0s): FULL ANIMACIÓN (OCULTA LA CARA)
+       -------------------------------------------------------------------------- */
+    {
+      name: 'Escena 2 Full Motion Graphics',
+      start: 10.0,
+      end: 20.0,
+      draw(c, progress, t) {
+        c.save();
+
+        // Fondo gradiente oscuro animado (en modo chroma esto queda oculto detrás o se exporta en completo;
+        // nota: en modo chroma el usuario pidió fondo #00FF00 puro SIN gradientes, pero en Escena 2
+        // como oculta su cara, dibujamos tarjeta oscura sólida para los gráficos o fondo completo si mode==='full')
+        if (state.mode === 'full') {
+          const shift = Math.sin(t * 0.8) * 180;
+          const grad = c.createLinearGradient(0, 0, BASE_W, BASE_H + shift);
+          grad.addColorStop(0, '#090914');
+          grad.addColorStop(0.5, '#13102b');
+          grad.addColorStop(1, '#071921');
+          c.fillStyle = grad;
+          c.fillRect(0, 0, BASE_W, BASE_H);
+
+          // Grid tecnológico sutil
+          c.strokeStyle = 'rgba(6, 182, 212, 0.08)';
+          c.lineWidth = 2;
+          const step = 90;
+          const offY = (t * 45) % step;
+          for (let gx = 0; gx <= BASE_W; gx += step) {
+            c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, BASE_H); c.stroke();
+          }
+          for (let gy = offY; gy <= BASE_H; gy += step) {
+            c.beginPath(); c.moveTo(0, gy); c.lineTo(BASE_W, gy); c.stroke();
+          }
+        } else {
+          // En modo chroma: contenedor oscuro sólido centrado para que la animación 10-20s sea legible sobre #00FF00
+          c.fillStyle = '#0c0d18';
+          roundRectPath(c, 48, 120, BASE_W - 96, 1340, 36);
+          c.fill();
+          c.lineWidth = 6;
+          c.strokeStyle = '#06b6d4';
+          c.stroke();
+        }
+
+        // Máximo 15 partículas flotantes ambientales deterministas
+        const partSprite = sprites.partCyan;
+        for (let i = 0; i < 15; i++) {
+          const px = hash01(i * 19.3) * BASE_W;
+          const basePy = hash01(i * 41.7) * BASE_H;
+          const py = ((basePy - (t - 10) * (70 + hash01(i) * 80)) % BASE_H + BASE_H) % BASE_H;
+          const sc = 0.5 + hash01(i * 5.9) * 0.7;
+          c.globalAlpha = 0.35 + 0.35 * Math.sin(t * 3 + i);
+          c.drawImage(partSprite, px, py, partSprite.width * sc, partSprite.height * sc);
+        }
+        c.globalAlpha = 1;
+
+        // 1. Contador de dinero animado $0 -> $4,999 (10.5s – 19.5s)
+        const moneyP = easeOutCubic(invLerp(10.5, 19.5, t));
+        const amount = Math.round(moneyP * 4999);
+        const formattedMoney = '$' + amount.toLocaleString('en-US');
+
+        c.fillStyle = '#141629';
+        roundRectPath(c, 90, 175, BASE_W - 180, 230, 30);
+        c.fill();
+        c.lineWidth = 4;
+        c.strokeStyle = '#39ff14';
+        c.stroke();
+
+        c.textAlign = 'center';
+        c.fillStyle = '#9ca3af';
+        c.font = '800 30px -apple-system, sans-serif';
+        c.fillText('POTENCIAL MENSUAL ESTIMADO', BASE_W / 2, 228);
+
+        c.fillStyle = '#39ff14';
+        c.font = '900 104px -apple-system, sans-serif';
+        c.fillText(formattedMoney, BASE_W / 2, 330);
+
+        // 2. Textos cinéticos secuenciales (10.4s, 12.8s, 15.4s, 17.6s)
+        const kinetics = [
+          { t: 10.4, end: 12.8, text: '💸 GENERAR DINERO', color: '#39ff14' },
+          { t: 12.8, end: 15.4, text: '🤖 CANALES DE IA', color: '#38bdf8' },
+          { t: 15.4, end: 17.6, text: '🛡 NO DESMONETIZACIÓN', color: '#a78bfa' },
+          { t: 17.6, end: 20.0, text: '💎 ALTO VALOR', color: '#fbbf24' }
+        ];
+        const activeKin = kinetics.find(k => t >= k.t && t < k.end);
+        if (activeKin) {
+          const kp = easeOutBack(invLerp(activeKin.t, activeKin.t + 0.35, t));
+          c.save();
+          c.translate(BASE_W / 2, 505);
+          c.scale(kp, kp);
+          c.fillStyle = '#181a30';
+          roundRectPath(c, -430, -52, 860, 104, 24);
+          c.fill();
+          c.lineWidth = 4;
+          c.strokeStyle = activeKin.color;
+          c.stroke();
+
+          c.fillStyle = activeKin.color;
+          c.font = '900 52px -apple-system, sans-serif';
+          c.textBaseline = 'middle';
+          c.fillText(activeKin.text, 0, 2);
+          c.restore();
+        }
+
+        // 3. Gráfico de 7 barras ascendentes con stagger desde 11.0s
+        const barCount = 7;
+        const barHeights = [140, 200, 250, 320, 390, 470, 560];
+        const chartBaseY = 1220;
+        const chartStartX = 145;
+        const barW = 86;
+        const barGap = 32;
+
+        // Línea base eje X
+        c.strokeStyle = '#334155';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(110, chartBaseY);
+        c.lineTo(BASE_W - 110, chartBaseY);
+        c.stroke();
+
+        for (let i = 0; i < barCount; i++) {
+          const bStart = 11.0 + i * 0.28;
+          const bp = easeOutBack(invLerp(bStart, bStart + 0.55, t));
+          const bh = Math.max(0, barHeights[i] * bp);
+          const bx = chartStartX + i * (barW + barGap);
+          const by = chartBaseY - bh;
+
+          const bGrad = c.createLinearGradient(0, chartBaseY - 560, 0, chartBaseY);
+          bGrad.addColorStop(0, '#39ff14');
+          bGrad.addColorStop(0.55, '#06b6d4');
+          bGrad.addColorStop(1, '#8b5cf6');
+
+          c.fillStyle = bGrad;
+          roundRectPath(c, bx, by, barW, bh, 14);
+          c.fill();
+
+          if (bp > 0.7) {
+            c.fillStyle = '#e2e8f0';
+            c.font = '800 22px -apple-system, sans-serif';
+            c.fillText(`S${i + 1}`, bx + barW / 2, chartBaseY + 32);
+          }
+        }
+
+        // 4. Fila de iconos 🛡 💎 ✓ con pop en 15.4 / 17.6 / 18.6s
+        const icons = [
+          { t: 15.4, emoji: '🛡', label: 'Seguro', x: 250, color: '#8b5cf6' },
+          { t: 17.6, emoji: '💎', label: 'Calidad', x: 540, color: '#06b6d4' },
+          { t: 18.6, emoji: '✓',  label: 'Monetizable', x: 830, color: '#39ff14' }
+        ];
+        icons.forEach(ic => {
+          if (t < ic.t) return;
+          const ip = easeOutBack(invLerp(ic.t, ic.t + 0.35, t));
+          c.save();
+          c.translate(ic.x, 1365);
+          c.scale(ip, ip);
+
+          c.fillStyle = '#15172b';
+          roundRectPath(c, -115, -62, 230, 124, 24);
+          c.fill();
+          c.lineWidth = 4;
+          c.strokeStyle = ic.color;
+          c.stroke();
+
+          c.fillStyle = ic.color;
+          c.font = '900 48px -apple-system, sans-serif';
+          c.fillText(ic.emoji, 0, -10);
+
+          c.fillStyle = '#ffffff';
+          c.font = '800 24px -apple-system, sans-serif';
+          c.fillText(ic.label, 0, 36);
+          c.restore();
+        });
+
+        c.restore();
+      }
+    },
+
+    /* --------------------------------------------------------------------------
+       TRANSICIONES FLASH / WIPE AL ENTRAR (10.0s) Y SALIR (20.0s) DE ESCENA 2
+       -------------------------------------------------------------------------- */
+    {
+      name: 'Flash Wipe Entrada Escena 2',
+      start: 9.82,
+      end: 10.22,
+      draw(c, progress, t) {
+        const p = invLerp(9.82, 10.22, t);
+        const alpha = Math.sin(p * Math.PI);
+        c.save();
+        c.globalAlpha = alpha * 0.92;
+        c.fillStyle = '#06b6d4';
+        c.fillRect(0, 0, BASE_W, BASE_H);
+        c.restore();
+      }
+    },
+    {
+      name: 'Flash Wipe Salida Escena 2',
+      start: 19.82,
+      end: 20.22,
+      draw(c, progress, t) {
+        const p = invLerp(19.82, 20.22, t);
+        const alpha = Math.sin(p * Math.PI);
+        c.save();
+        c.globalAlpha = alpha * 0.92;
+        c.fillStyle = '#8b5cf6';
+        c.fillRect(0, 0, BASE_W, BASE_H);
+        c.restore();
+      }
+    },
+
+    /* --------------------------------------------------------------------------
+       ESCENA 3 (20.0s – 27.18s): CARA + BADGES + CTA NEÓN PULSANTE
+       -------------------------------------------------------------------------- */
+    {
+      name: 'Badges Comunidad y Valor Real',
+      start: 21.35,
+      end: 27.18,
+      draw(c, progress, t) {
+        // Badge 1: Comunidad ✓ (verde) - esquina superior izquierda
+        const b1 = easeOutBack(invLerp(21.35, 21.8, t));
+        const float1 = Math.sin(t * 3.5) * 10;
+        c.save();
+        c.translate(255, 360 + float1);
+        c.scale(b1, b1);
+        c.fillStyle = '#091f14';
+        roundRectPath(c, -210, -48, 420, 96, 48);
+        c.fill();
+        c.lineWidth = 5;
+        c.strokeStyle = '#39ff14';
+        c.stroke();
+        c.fillStyle = '#39ff14';
+        c.font = '900 38px -apple-system, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('Comunidad ✓', 0, 2);
+        c.restore();
+
+        // Badge 2: Valor real ✓ (cian) - esquina derecha media-alta
+        if (t >= 21.65) {
+          const b2 = easeOutBack(invLerp(21.65, 22.1, t));
+          const float2 = Math.cos(t * 3.2) * 10;
+          c.save();
+          c.translate(825, 490 + float2);
+          c.scale(b2, b2);
+          c.fillStyle = '#071d26';
+          roundRectPath(c, -210, -48, 420, 96, 48);
+          c.fill();
+          c.lineWidth = 5;
+          c.strokeStyle = '#06b6d4';
+          c.stroke();
+          c.fillStyle = '#38bdf8';
+          c.font = '900 38px -apple-system, sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('Valor real ✓', 0, 2);
+          c.restore();
+        }
+      }
+    },
+    {
+      name: 'CTA Neón Pulsante + Flecha Cian',
+      start: 24.35,
+      end: 27.18,
+      draw(c, progress, t) {
+        const enter = easeOutBack(invLerp(24.35, 24.75, t));
+        const pulse = 1 + Math.sin((t - 24.35) * 9) * 0.055;
+        const sc = enter * pulse;
+
+        const ctaSp = sprites.cta;
+        c.save();
+        c.translate(BASE_W / 2, 1265);
+        c.scale(sc, sc);
+        c.drawImage(ctaSp, -ctaSp.width / 2, -ctaSp.height / 2);
+        c.restore();
+
+        // Flecha cian rebotando apuntando hacia los subtítulos / botón seguir
+        const bounce = Math.abs(Math.sin((t - 24.35) * 7.5)) * 26;
+        const arrSp = sprites.arrow;
+        c.save();
+        c.translate(BASE_W / 2, 1385 + bounce);
+        c.scale(enter, enter);
+        c.drawImage(arrSp, -arrSp.width / 2, -arrSp.height / 2);
+        c.restore();
+      }
+    }
+  ];
+
+  /* ============================================================================
+     7. FUNCIÓN PURA RENDER(t) — DETERMINISTA PARA SCRUBBING Y EXPORTACIÓN
+     ============================================================================ */
+  function render(t) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const scaleFactor = W / BASE_W;
+
+    ctx.save();
+
+    // 1. Fondo base según modo de exportación
+    if (state.mode === 'chroma') {
+      // Verde puro #00FF00 fijo sin gradientes para Chroma Key limpio en CapCut
+      ctx.fillStyle = '#00FF00';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#08080f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Video del usuario (cover 9:16 centrado) si está cargado y disponible
+      if (state.hasVideo && video.readyState >= 2) {
+        const vw = video.videoWidth || BASE_W;
+        const vh = video.videoHeight || BASE_H;
+        const targetRatio = W / H;
+        const videoRatio = vw / vh;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (videoRatio > targetRatio) {
+          sw = vh * targetRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / targetRatio;
+          sy = (vh - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+      } else {
+        // Placeholder visual en modo demo sin video
+        drawDemoSilhouette(ctx, W, H, t);
+      }
+    }
+
+    // 2. Escalar contexto a coordenadas base 1080x1920 para el TIMELINE
+    ctx.scale(scaleFactor, scaleFactor);
+
+    for (let i = 0; i < TIMELINE.length; i++) {
+      const ev = TIMELINE[i];
+      if (t >= ev.start && t <= ev.end) {
+        const prog = invLerp(ev.start, ev.end, t);
+        ev.draw(ctx, prog, t);
+      }
+    }
+
+    // 3. Subtítulos karaoke todo el video (con caja sólida oscura)
+    drawSubtitles(ctx, t);
+
+    ctx.restore();
+  }
+
+  function drawDemoSilhouette(c, W, H, t) {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#161829');
+    g.addColorStop(1, '#0b0c14');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+
+    // Guía visual de posición de rostro (zona segura central)
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,0.14)';
+    c.setLineDash([10, 10]);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(W * 0.5, H * 0.43, W * 0.22, H * 0.16, 0, 0, Math.PI * 2);
+    c.stroke();
+
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.font = `700 ${Math.round(W * 0.032)}px sans-serif`;
+    c.textAlign = 'center';
+    c.fillText('ZONA ROSTRO (MODO PREVIEW SIN VIDEO)', W * 0.5, H * 0.43);
+    c.restore();
+  }
+
+  /* ============================================================================
+     8. SINCRONIZACIÓN DE TIEMPO Y BUCLE DE RENDER CAPADO A 30 FPS
+     ============================================================================ */
+  function getCurrentTime() {
+    if (state.hasVideo) return video.currentTime || 0;
+    return state.demoTime;
+  }
+
+  function updateUIProgress(t) {
+    const dur = state.duration || DEFAULT_DURATION;
+    const pct = clamp((t / dur) * 100, 0, 100);
+    timeCurrentEl.textContent = t.toFixed(2) + 's';
+    timeTotalEl.textContent = dur.toFixed(2) + 's';
+    progressFill.style.width = pct + '%';
+    progressThumb.style.left = pct + '%';
+
+    if (t < 10.0) timeSceneEl.textContent = 'Escena 1: Gancho + Herramientas';
+    else if (t < 20.0) timeSceneEl.textContent = 'Escena 2: Full Animación';
+    else timeSceneEl.textContent = 'Escena 3: Cierre + CTA';
+  }
+
+  let lastDemoTick = performance.now();
+
+  function mainLoop(now) {
+    requestAnimationFrame(mainLoop);
+
+    // Avanzar reloj en modo sin video
+    if (!state.hasVideo && state.demoPlaying) {
+      const dt = (now - lastDemoTick) / 1000;
+      state.demoTime += dt;
+      if (state.demoTime >= state.duration) {
+        state.demoTime = state.duration;
+        state.demoPlaying = false;
+        btnPlay.textContent = '▶ Play';
+      }
+    }
+    lastDemoTick = now;
+
+    // Capado estricto a 30 FPS para proteger GPU/CPU móvil
+    const elapsed = now - state.lastRenderWall;
+    if (elapsed < FRAME_INTERVAL - 1) return;
+    state.lastRenderWall = now;
+
+    const t = getCurrentTime();
+    render(t);
+    updateUIProgress(t);
+  }
+
+  // Soporte adicional requestVideoFrameCallback cuando el video reproduce nativamente
+  function bindVideoFrameCallback() {
+    if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+      const onVFrame = () => {
+        if (state.hasVideo && !video.paused) {
+          render(video.currentTime);
+        }
+        video.requestVideoFrameCallback(onVFrame);
+      };
+      video.requestVideoFrameCallback(onVFrame);
+    }
+  }
+
+  /* ============================================================================
+     9. AUDIO EN MÓVIL (AudioContext + createMediaElementSource + DestinationNode)
+     ============================================================================ */
+  let audioCtx = null;
+  let mediaSourceNode = null;
+  let streamDestNode = null;
+  let keepAliveOsc = null;
+  let keepAliveGain = null;
+
+  function ensureAudioGraph() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+      throw new Error('Tu navegador no soporta Web Audio API.');
+    }
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    if (!streamDestNode) {
+      streamDestNode = audioCtx.createMediaStreamDestination();
+    }
+    if (state.hasVideo && !mediaSourceNode) {
+      // PROHIBIDO video.captureStream() para audio en móviles; usamos createMediaElementSource
+      mediaSourceNode = audioCtx.createMediaElementSource(video);
+      mediaSourceNode.connect(audioCtx.destination); // Altavoz para monitoreo
+      mediaSourceNode.connect(streamDestNode);     // Pista de grabación
+    }
+    // Oscilador silencioso de respaldo para garantizar que la pista de audio nunca muera antes de tiempo
+    if (!keepAliveOsc) {
+      keepAliveOsc = audioCtx.createOscillator();
+      keepAliveGain = audioCtx.createGain();
+      keepAliveGain.gain.value = 0.00001; // Inaudible, mantiene activo el stream de audio
+      keepAliveOsc.frequency.value = 440;
+      keepAliveOsc.connect(keepAliveGain);
+      keepAliveGain.connect(streamDestNode);
+      keepAliveOsc.start();
+    }
+    return streamDestNode.stream;
+  }
+
+  /* ============================================================================
+     10. REPARACIÓN DE METADATA DE DURACIÓN EN WEBM (EBML DURATION INJECTOR)
+     ============================================================================ */
+  async function fixWebmDuration(blob, durationMs) {
+    try {
+      const buf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+
+      // Buscar ID de Segment Info (0x15, 0x49, 0xA9, 0x66) en los primeros 64KB
+      const searchLimit = Math.min(bytes.length - 20, 65536);
+      let infoPos = -1;
+      for (let i = 0; i < searchLimit; i++) {
+        if (bytes[i] === 0x15 && bytes[i + 1] === 0x49 && bytes[i + 2] === 0xA9 && bytes[i + 3] === 0x66) {
+          infoPos = i;
+          break;
+        }
+      }
+      if (infoPos === -1) return blob;
+
+      // Buscar TimecodeScale (0x2A, 0xD7, 0xB1) y Duration (0x44, 0x89) dentro de Info
+      let timecodeScale = 1000000; // Default 1ms en nanosegundos
+      let durPos = -1;
+      let durLen = 0;
+
+      const scanEnd = Math.min(bytes.length - 12, infoPos + 512);
+      for (let i = infoPos + 4; i < scanEnd; i++) {
+        if (bytes[i] === 0x2A && bytes[i + 1] === 0xD7 && bytes[i + 2] === 0xB1) {
+          const sizeByte = bytes[i + 3];
+          const len = sizeByte & 0x7F;
+          if (len >= 1 && len <= 4) {
+            let val = 0;
+            for (let b = 0; b < len; b++) val = (val << 8) | bytes[i + 4 + b];
+            if (val > 0) timecodeScale = val;
+          }
+        }
+        if (bytes[i] === 0x44 && bytes[i + 1] === 0x89) {
+          const sizeByte = bytes[i + 2];
+          const len = sizeByte & 0x7F;
+          if (len === 4 || len === 8) {
+            durPos = i + 3;
+            durLen = len;
+            break;
+          }
+        }
+      }
+
+      const scaledDuration = (durationMs * 1000000) / timecodeScale;
+
+      if (durPos !== -1) {
+        const view = new DataView(buf);
+        if (durLen === 8) view.setFloat64(durPos, scaledDuration, false);
+        else view.setFloat32(durPos, scaledDuration, false);
+        return new Blob([buf], { type: blob.type });
+      }
+      return blob;
+    } catch (e) {
+      return blob;
+    }
+  }
+
+  /* ============================================================================
+     11. SEEK PRECISO CON PROMESA ONSEEKED + TIMEOUT DE RESPALDO
+     ============================================================================ */
+  function seekToExact(targetTime) {
+    const clamped = clamp(targetTime, 0, state.duration);
+    if (!state.hasVideo) {
+      state.demoTime = clamped;
+      render(clamped);
+      updateUIProgress(clamped);
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        video.removeEventListener('seeked', onSeeked);
+        render(video.currentTime);
+        updateUIProgress(video.currentTime);
+        resolve();
+      };
+      const onSeeked = () => finish();
+      video.addEventListener('seeked', onSeeked, { once: true });
+      video.currentTime = clamped;
+      // Timeout de seguridad para navegadores móviles que no disparan seeked si ya están en el frame
+      setTimeout(finish, 450);
     });
   }
-  drawToolCards(t);drawScene2(t);drawScene3(t);drawParticles();drawSubs(t);
-  document.getElementById('barFill').style.width=(t/DUR*100)+'%';
-  if(exporting&&t>=parseFloat(document.getElementById('t1').value)-.05)stopExport();
-}
-requestAnimationFrame(render);
 
-const $=id=>document.getElementById(id);
-const status=s=>$('status').textContent=s;
-
-$('res').onchange=e=>{W=parseInt(e.target.value);H=Math.round(W*16/9);cv.width=W;cv.height=H;buildSprites()};
-
-$('file').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
-  vid.src=URL.createObjectURL(f);
-  vid.onloadedmetadata=()=>{
-    $('t1').value=vid.duration.toFixed(2);
-    ['play','restart','export'].forEach(id=>$(id).disabled=false);
-    status('Video cargado ✔ ('+vid.duration.toFixed(2)+'s)');
-  };
-  try{
-    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    mediaSrc=audioCtx.createMediaElementSource(vid);
-    audioDest=audioCtx.createMediaStreamDestination();
-    mediaSrc.connect(audioDest);
-    mediaSrc.connect(audioCtx.destination);
-  }catch(err){console.warn('WebAudio:',err)}
-});
-
-$('play').onclick=async()=>{
-  if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();
-  if(vid.paused){vid.play();$('play').textContent='⏸'}else{vid.pause();$('play').textContent='▶'}};
-$('restart').onclick=async()=>{
-  if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();
-  vid.currentTime=0;vid.play();$('play').textContent='⏸'};
-$('btnFullRange').onclick=()=>{$('t0').value=0;$('t1').value=(vid.duration||DUR).toFixed(2)};
-$('btnAnim').onclick=()=>{$('t0').value=10;$('t1').value=20;$('mode').value='chroma';$('mode').onchange({target:$('mode')})};
-$('mode').onchange=e=>{
-  mode=e.target.value;
-  vid.style.opacity=mode==='chroma'?'0':'1';
-  status(mode==='chroma'?'Modo CHROMA: solo animaciones sobre verde (exporta el rango elegido).':'Modo COMPLETO: todo junto.');
-};
-
-$('export').onclick=async()=>{
-  if(exporting)return;
-  const t0=parseFloat($('t0').value)||0,t1=parseFloat($('t1').value)||(vid.duration||DUR);
-  if(t1<=t0){status('❌ El rango es inválido (fin debe ser mayor que inicio).');return}
-  mode=$('mode').value;vid.style.opacity=mode==='chroma'?'0':'1';
-  if(audioCtx&&audioCtx.state==='suspended')await audioCtx.resume();
-  try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
-
-  const stream=cv.captureStream(30);
-  if(audioDest)audioDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
-
-  const mimes=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
-  const mime=mimes.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
-  if(!mime){status('❌ Navegador no soporta grabación. Usa Chrome o Safari actualizado.');return}
-  const ext=mime.includes('mp4')?'mp4':'webm';
-
-  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:W>=1080?10_000_000:5_000_000});
-  chunks=[];
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  recorder.onstop=()=>{
-    const blob=new Blob(chunks,{type:mime.split(';')[0]});
-    const url=URL.createObjectURL(blob);
-    const fname=(mode==='chroma'?'animaciones_chroma':'reel_completo')+`_${t0}-${t1}s.${ext}`;
-    // FIX EXPORT MÓVIL: reproductor + compartir nativo + abrir en pestaña
-    const box=$('resultBox');box.style.display='flex';
-    $('resultVid').src=url;
-    $('openBtn').href=url;
-    const file=new File([blob],fname,{type:blob.type});
-    const saveBtn=$('saveBtn');
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      saveBtn.textContent='💾 Guardar / Compartir (Fotos, Archivos, CapCut...)';
-      saveBtn.onclick=async ev=>{ev.preventDefault();
-        try{await navigator.share({files:[file],title:fname})}catch(e){}};
-    }else{
-      saveBtn.textContent='⬇ Descargar archivo';
-      saveBtn.href=url;saveBtn.download=fname;
+  /* ============================================================================
+     12. EXPORTACIÓN ROBUSTA EN TIEMPO REAL (ANTI-TRUNCADO 3s EN MÓVIL)
+     ============================================================================ */
+  function getBestMimeType() {
+    // Preferir MP4 nativo en Safari iOS (evita bug de duración WebM)
+    const candidates = [
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    for (const mime of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(mime)) {
+        return mime;
+      }
     }
-    box.scrollIntoView({behavior:'smooth'});
-    status('✅ Exportado. Reprodúcelo abajo para verificar y guárdalo con los botones.'+(mode==='chroma'?' En CapCut: Chroma Key al verde.':''));
-    exporting=false;$('export').disabled=false;$('stopExport').disabled=true;$('play').textContent='▶';
-    if(wakeLock){try{wakeLock.release()}catch(e){}wakeLock=null}
-  };
+    return '';
+  }
 
-  vid.currentTime=t0;
-  await new Promise(r=>{vid.onseeked=r;setTimeout(r,600)});
-  await vid.play();
-  recorder.start(250);
-  exporting=true;$('export').disabled=true;$('stopExport').disabled=false;$('play').textContent='⏸';
-  $('resultBox').style.display='none';
-  status('🔴 GRABANDO ('+(t1-t0).toFixed(1)+'s)... pantalla encendida, NO salgas de esta pestaña.');
-};
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        state.wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (_) {}
+  }
 
-function stopExport(){if(recorder&&recorder.state!=='inactive')recorder.stop();vid.pause()}
-$('stopExport').onclick=stopExport;
+  function releaseWakeLock() {
+    if (state.wakeLock) {
+      state.wakeLock.release().catch(() => {});
+      state.wakeLock = null;
+    }
+  }
+
+  async function startExport() {
+    showError('');
+    const startSec = clamp(parseFloat(inStart.value) || 0, 0, state.duration - 0.1);
+    const endSec = clamp(parseFloat(inEnd.value) || state.duration, startSec + 0.1, state.duration);
+    const expectedDur = endSec - startSec;
+
+    if (expectedDur < 0.2) {
+      showError('El rango de exportación debe ser de al menos 0.2 segundos.');
+      return;
+    }
+
+    if (state.mode === 'full' && !state.hasVideo) {
+      showError('Carga primero tu video 134395.mp4 para exportar en modo Completo, o usa el modo Chroma.');
+      return;
+    }
+
+    const mimeType = getBestMimeType();
+    if (!mimeType) {
+      showError('Este navegador no soporta grabación MediaRecorder.');
+      return;
+    }
+
+    state.exportAbort = false;
+    resultPanel.classList.remove('show');
+    setExportStatus('seeking');
+    await requestWakeLock();
+
+    try {
+      // 1. Activar AudioContext en gesto directo del usuario
+      const audioStream = ensureAudioGraph();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      // 2. Pausar y posicionar exactamente en startSec
+      if (state.hasVideo) video.pause();
+      state.demoPlaying = false;
+      await seekToExact(startSec);
+
+      // 3. Configurar stream combinado (Canvas 30fps + Audio WebAudio)
+      const canvasStream = canvas.captureStream(TARGET_FPS);
+      const videoTrack = canvasStream.getVideoTracks()[0];
+      const combinedStream = new MediaStream();
+      if (videoTrack) combinedStream.addTrack(videoTrack);
+      audioStream.getAudioTracks().forEach(tr => combinedStream.addTrack(tr));
+
+      const bitrate = state.resolution === 1080 ? 8_000_000 : (state.resolution === 720 ? 5_000_000 : 3_000_000);
+      const recorder = new MediaRecorder(combinedStream, {
+        mimeType,
+        videoBitsPerSecond: bitrate
+      });
+      state.activeRecorder = recorder;
+
+      const chunks = [];
+      let totalBytes = 0;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          chunks.push(e.data);
+          totalBytes += e.data.size;
+        }
+      };
+
+      const stoppedPromise = new Promise((resolve, reject) => {
+        recorder.onerror = (ev) => reject(ev.error || new Error('Error en MediaRecorder'));
+        recorder.onstop = () => resolve();
+      });
+
+      // 4. Iniciar grabación con timeslice corto (150ms) para flushing continuo
+      setExportStatus('recording');
+      recorder.start(150);
+
+      // Iniciar reproducción sincronizada
+      const wallStart = performance.now();
+      if (state.hasVideo) {
+        video.muted = false;
+        video.volume = 1;
+        await video.play();
+      } else {
+        state.demoPlaying = true;
+      }
+
+      // 5. Esperar a que currentTime alcance endSec con monitoreo activo de frames
+      await new Promise((resolve) => {
+        const checkProgress = () => {
+          if (state.exportAbort) {
+            resolve();
+            return;
+          }
+          const cur = state.hasVideo ? video.currentTime : (startSec + (performance.now() - wallStart) / 1000);
+          if (!state.hasVideo) state.demoTime = cur;
+
+          render(Math.min(cur, endSec));
+          updateUIProgress(Math.min(cur, endSec));
+
+          if (videoTrack && typeof videoTrack.requestFrame === 'function') {
+            try { videoTrack.requestFrame(); } catch (_) {}
+          }
+
+          if (cur >= endSec - 0.02 || (state.hasVideo && video.ended)) {
+            resolve();
+          } else {
+            requestAnimationFrame(checkProgress);
+          }
+        };
+        requestAnimationFrame(checkProgress);
+      });
+
+      // 6. Detención limpia: pausar video -> flush último chunk -> stop() -> esperar onstop
+      setExportStatus('finalizing');
+      if (state.hasVideo) video.pause();
+      state.demoPlaying = false;
+      btnPlay.textContent = '▶ Play';
+
+      if (recorder.state === 'recording') {
+        try { recorder.requestData(); } catch (_) {}
+        await new Promise(r => setTimeout(r, 180));
+        recorder.stop();
+      }
+
+      await stoppedPromise;
+      state.activeRecorder = null;
+
+      if (state.exportAbort) {
+        setExportStatus('idle');
+        releaseWakeLock();
+        return;
+      }
+
+      // 7. Construir Blob SOLO dentro/después de onstop y reparar duración si es WebM
+      let finalBlob = new Blob(chunks, { type: mimeType });
+      const isWebm = mimeType.includes('webm');
+      if (isWebm) {
+        finalBlob = await fixWebmDuration(finalBlob, expectedDur * 1000);
+      }
+
+      const ext = isWebm ? 'webm' : 'mp4';
+      const tag = state.mode === 'chroma' ? `chroma_${startSec.toFixed(0)}-${endSec.toFixed(0)}s` : 'completo';
+      const fileName = `reel_134395_${tag}_${state.resolution}p.${ext}`;
+
+      // 8. Verificación obligatoria post-exportación en elemento <video> oculto
+      await verifyAndPresentResult(finalBlob, fileName, expectedDur, mimeType);
+      setExportStatus('done');
+    } catch (err) {
+      showError('Fallo durante la exportación: ' + (err.message || err));
+      setExportStatus('idle');
+    } finally {
+      releaseWakeLock();
+    }
+  }
+
+  async function verifyAndPresentResult(blob, fileName, expectedDur, mimeType) {
+    if (state.lastUrl) URL.revokeObjectURL(state.lastUrl);
+    const url = URL.createObjectURL(blob);
+    state.lastBlob = blob;
+    state.lastFileName = fileName;
+    state.lastUrl = url;
+
+    // Medir duración real del blob resultante
+    const measuredDur = await probeBlobDuration(url);
+    const diff = Math.abs(measuredDur - expectedDur);
+
+    resultVideo.src = url;
+    resultVideo.load();
+
+    metaDur.textContent = `Duración: ${isFinite(measuredDur) ? measuredDur.toFixed(2) + 's' : 'Verificando...'} (esperado ${expectedDur.toFixed(2)}s)`;
+    metaSize.textContent = `Peso: ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+    metaMime.textContent = `Tipo: ${mimeType.split(';')[0]}`;
+
+    if (isFinite(measuredDur) && diff > 0.5) {
+      verifyAlert.className = 'alert-box alert-warn show';
+      verifyAlert.innerHTML = `⚠️ Atención: la duración detectada (${measuredDur.toFixed(2)}s) difiere más de 0.5s respecto a lo esperado (${expectedDur.toFixed(2)}s). Verifica el reproductor abajo o pulsa "Exportar Video" para reintentar.`;
+    } else {
+      verifyAlert.className = 'alert-box alert-ok show';
+      verifyAlert.innerHTML = `✅ Verificación exitosa: archivo íntegro de <b>${measuredDur.toFixed(2)}s</b> con audio listo para guardar o compartir.`;
+    }
+
+    btnOpenTab.href = url;
+    btnDownload.href = url;
+    btnDownload.download = fileName;
+    resultPanel.classList.add('show');
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function probeBlobDuration(blobUrl) {
+    return new Promise((resolve) => {
+      const probe = document.createElement('video');
+      probe.preload = 'metadata';
+      probe.muted = true;
+      probe.playsInline = true;
+
+      let done = false;
+      const finish = (d) => {
+        if (done) return;
+        done = true;
+        probe.src = '';
+        resolve(d);
+      };
+
+      probe.onloadedmetadata = () => {
+        if (probe.duration === Infinity || isNaN(probe.duration)) {
+          // Truco estándar Chrome para forzar cálculo de duración en WebM streaming
+          probe.currentTime = 1e9;
+          probe.ontimeupdate = () => {
+            probe.ontimeupdate = null;
+            finish(probe.duration);
+          };
+        } else {
+          finish(probe.duration);
+        }
+      };
+      probe.onerror = () => finish(NaN);
+      setTimeout(() => finish(probe.duration || NaN), 2500);
+      probe.src = blobUrl;
+    });
+  }
+
+  /* ============================================================================
+     13. EVENTOS DE INTERFAZ Y CONTROLES TÁCTILES
+     ============================================================================ */
+  // Carga de video local
+  document.getElementById('videoInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    showError('');
+
+    const fileUrl = URL.createObjectURL(file);
+    video.src = fileUrl;
+    video.load();
+
+    video.onloadedmetadata = () => {
+      state.hasVideo = true;
+      state.demoPlaying = false;
+      state.duration = isFinite(video.duration) && video.duration > 0 ? video.duration : DEFAULT_DURATION;
+      inStart.max = state.duration.toFixed(2);
+      inEnd.max = state.duration.toFixed(2);
+      inStart.value = '0.00';
+      inEnd.value = state.duration.toFixed(2);
+      videoInfo.textContent = `✅ Cargado: ${file.name} (${state.duration.toFixed(2)}s · ${video.videoWidth}×${video.videoHeight})`;
+      seekToExact(0);
+    };
+
+    video.onerror = () => {
+      showError('No se pudo decodificar el video seleccionado. Asegúrate de elegir un MP4 H.264 compatible.');
+    };
+  });
+
+  // Modo sin video (preview inmediato de animaciones)
+  document.getElementById('btnDemoMode').addEventListener('click', () => {
+    showError('');
+    state.hasVideo = false;
+    state.duration = DEFAULT_DURATION;
+    state.demoTime = 0;
+    state.demoPlaying = true;
+    btnPlay.textContent = '⏸ Pausa';
+    videoInfo.textContent = '🎬 Modo Preview Sin Video activo (27.18s). Ideal para exportar Chroma Key.';
+  });
+
+  // Play / Pausa
+  btnPlay.addEventListener('click', async () => {
+    showError('');
+    if (state.hasVideo) {
+      ensureAudioGraph();
+      if (video.paused) {
+        if (video.currentTime >= state.duration - 0.05) video.currentTime = 0;
+        await video.play();
+        btnPlay.textContent = '⏸ Pausa';
+      } else {
+        video.pause();
+        btnPlay.textContent = '▶ Play';
+      }
+    } else {
+      state.demoPlaying = !state.demoPlaying;
+      if (state.demoPlaying && state.demoTime >= state.duration - 0.05) state.demoTime = 0;
+      btnPlay.textContent = state.demoPlaying ? '⏸ Pausa' : '▶ Play';
+    }
+  });
+
+  video.addEventListener('ended', () => {
+    btnPlay.textContent = '▶ Play';
+  });
+
+  // Reiniciar
+  btnRestart.addEventListener('click', () => {
+    if (state.hasVideo) video.pause();
+    state.demoPlaying = false;
+    btnPlay.textContent = '▶ Play';
+    seekToExact(0);
+  });
+
+  // Scrubber táctil interactivo
+  let scrubbing = false;
+  function scrubFromClientX(clientX) {
+    const rect = scrubber.getBoundingClientRect();
+    const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+    const target = ratio * state.duration;
+    if (state.hasVideo) {
+      video.currentTime = target;
+    } else {
+      state.demoTime = target;
+    }
+    render(target);
+    updateUIProgress(target);
+  }
+
+  scrubber.addEventListener('pointerdown', (e) => {
+    if (state.exportStatus === 'recording') return;
+    scrubbing = true;
+    scrubber.setPointerCapture(e.pointerId);
+    scrubFromClientX(e.clientX);
+  });
+  scrubber.addEventListener('pointermove', (e) => {
+    if (!scrubbing) return;
+    scrubFromClientX(e.clientX);
+  });
+  scrubber.addEventListener('pointerup', () => { scrubbing = false; });
+
+  // Selector de Modo (Completo vs Chroma)
+  document.getElementById('modeSelector').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    document.querySelectorAll('#modeSelector .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    render(getCurrentTime());
+  });
+
+  // Selector de Resolución (540p / 720p / 1080p)
+  document.getElementById('resSelector').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    document.querySelectorAll('#resSelector .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const res = parseInt(btn.dataset.res, 10);
+    state.resolution = res;
+    canvas.width = res;
+    canvas.height = Math.round(res * (16 / 9));
+    render(getCurrentTime());
+  });
+
+  // Botón rápido "Solo 10–20s"
+  document.getElementById('btnOnly1020').addEventListener('click', () => {
+    inStart.value = '10.00';
+    inEnd.value = '20.00';
+    // Activar automáticamente modo chroma si el usuario pide el tramo sin cara
+    document.querySelectorAll('#modeSelector .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === 'chroma');
+    });
+    state.mode = 'chroma';
+    seekToExact(10.0);
+  });
+
+  // Exportar y Detener
+  btnExport.addEventListener('click', startExport);
+  btnStopExport.addEventListener('click', () => {
+    state.exportAbort = true;
+    if (state.activeRecorder && state.activeRecorder.state === 'recording') {
+      try { state.activeRecorder.stop(); } catch (_) {}
+    }
+  });
+
+  // Guardado en móvil (Web Share API Level 2 con File)
+  btnShare.addEventListener('click', async () => {
+    if (!state.lastBlob) return;
+    try {
+      const file = new File([state.lastBlob], state.lastFileName, { type: state.lastBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: state.lastFileName
+        });
+      } else {
+        showError('Tu navegador no admite compartir archivos directamente. Usa "Abrir Pestaña" o "Descargar Archivo".');
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        showError('No se pudo abrir el menú de compartir: ' + err.message);
+      }
+    }
+  });
+
+  /* ============================================================================
+     14. INICIALIZACIÓN
+     ============================================================================ */
+  initSprites();
+  bindVideoFrameCallback();
+  render(0);
+  updateUIProgress(0);
+  requestAnimationFrame(mainLoop);
+})();
 </script>
 </body>
 </html>
